@@ -434,6 +434,10 @@ class AutomowerConnectSplitter extends IPSModule
         // $data[0] = neuer Status, $data[1] = alter Status
         if (IPS_GetKernelRunlevel() == KR_READY && $message == IM_CHANGESTATUS && $senderID == $this->GetConnectionID()) {
             $this->SendDebug(__FUNCTION__, 'timestamp=' . $timestamp . ', senderID=' . $senderID . ', message=' . $message . ', data=' . print_r($data, true), 0);
+            if ($data[0] == $data[1]) {
+                // kein echter Wechsel (z. B. nach IPS_ApplyChanges() des IO)
+                return;
+            }
             // jeder Statuswechsel des IO wird protokolliert, auch ohne Reaktion des Splitters
             $log = 'IO status ' . $data[1] . ' => ' . $data[0];
             $module_disable = $this->ReadPropertyBoolean('module_disable');

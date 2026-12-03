@@ -1,6 +1,6 @@
 # Versions-Historie
 
-- 3.14 @ 03.12.2026 11:27
+- 3.14 @ 03.12.2026 11:59
   - Fix: Fehlerstatus der Splitter-Instanz wurde nach einem fehlgeschlagenen API-Aufruf sofort wieder auf "aktiv" gesetzt
   - Fix: nach fehlgeschlagener Token-Erneuerung wurde ggfs. in sehr kurzen Abständen wiederholt; nun erneuter Versuch nach 5 Minuten
   - Fix: der eingestellte Timeout eines HTTP-Aufrufs wurde nicht bei allen Aufrufen verwendet
@@ -14,6 +14,7 @@
   - Fix: README: Standardwerte und Aktionen korrigiert bzw. ergänzt, Mindestversion IP-Symcon 6.2 (wie library.json)
   - Fix: geht der WebSocket-IO auf Fehler (meist abgelaufener Token), reagiert der Splitter nun sofort (Token erneuern bzw. IO neu aufsetzen); bisher erst, wenn der IO wieder aktiv war
   - Neu: Splitter: Anzeige der Modul-Aktivitäten (Token-Erneuerung, jeder Statuswechsel des IO und die Reaktion darauf)
+  - Fix: Statusmeldungen des IO ohne echten Wechsel (z. B. 102 => 102 nach Übernahme der Konfiguration) werden übergangen (Nachtrag v3.14#1)
   - Änderung: Zertifikat der WebSocket-Verbindung wird nun geprüft
   - Änderung: Zugangsdaten und Token werden in der Debug-Ausgabe maskiert; im Panel "Information" können sie befristet sichtbar gemacht werden
   - Änderung: beim Löschen der Splitter-Instanz wird die OAuth-Registrierung entfernt
