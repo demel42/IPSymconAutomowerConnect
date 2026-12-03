@@ -68,10 +68,19 @@ class AutomowerConnectSplitter extends IPSModule
         $this->SetBuffer('LastApiCall', 0);
 
         $this->RegisterTimer('RenewTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "RenewToken", "");');
+        $this->RegisterTimer('ParentCheck', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "ParentCheck", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
 
         $this->RequireParent('{D68FD31F-0E90-7019-F16C-1949BD3079EF}');
+    }
+
+    public function Destroy()
+    {
+        if (IPS_InstanceExists($this->InstanceID) == false) {
+            $this->CleanupOAuth();
+        }
+        parent::Destroy();
     }
 
     public function GetConfigurationForParent()
@@ -92,10 +101,10 @@ class AutomowerConnectSplitter extends IPSModule
             'Active'            => $active,
             'Headers'           => json_encode($headers, JSON_UNESCAPED_SLASHES),
             'URL'               => 'wss://ws.openapi.husqvarna.dev/v1',
-            'VerifyCertificate' => false,
+            'VerifyCertificate' => true,
         ];
         $d = json_encode($j, JSON_UNESCAPED_SLASHES);
-        $this->SendDebug(__FUNCTION__, $d, 0);
+        $this->SendDebug(__FUNCTION__, $this->MaskSecrets($d, [$access_token]), 0);
         return $d;
     }
 
@@ -116,6 +125,7 @@ class AutomowerConnectSplitter extends IPSModule
         if (IPS_GetInstance($cID)['InstanceStatus'] >= IS_EBASE) {
             if (IPS_GetProperty($cID, 'Active') == true) {
                 $this->SendDebug(__FUNCTION__, 'set parent inactive', 0);
+                $this->AddModuleActivity('set IO inactive for reconfiguration');
                 IPS_SetProperty($cID, 'Active', false);
                 IPS_ApplyChanges($cID);
             }
@@ -198,6 +208,9 @@ class AutomowerConnectSplitter extends IPSModule
         parent::ApplyChanges();
 
         $this->MaintainReferences();
+
+        $this->MaintainTimer('ParentCheck', 0);
+        $this->SetBuffer('ParentErrorCount', '');
 
         foreach ($this->GetMessageList() as $senderID => $messages) {
             foreach ($messages as $message) {
@@ -305,8 +318,7 @@ class AutomowerConnectSplitter extends IPSModule
 
         $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
         if ($jtoken != false) {
-            $access_token = isset($jtoken['access_token']) ? $jtoken['access_token'] : '';
-            $expiration = isset($jtoken['expiration']) ? $jtoken['expiration'] : 0;
+            $expiration = $jtoken['expiration'] ?? 0;
             if ($expiration) {
                 $sec = $expiration - time() - (60 * 15);
                 $msec = $sec > 0 ? $sec * 1000 : 100;
@@ -320,7 +332,7 @@ class AutomowerConnectSplitter extends IPSModule
     {
         $jtoken = @json_decode($this->ReadAttributeString('ApiRefreshToken'), true);
         if ($jtoken != false) {
-            $refresh_token = isset($jtoken['refresh_token']) ? $jtoken['refresh_token'] : '';
+            $refresh_token = $jtoken['refresh_token'] ?? '';
             if ($refresh_token != '') {
                 $this->SendDebug(__FUNCTION__, 'old refresh_token', 0);
             }
@@ -345,12 +357,21 @@ class AutomowerConnectSplitter extends IPSModule
         }
     }
 
+    private function GetAccessTokenExpiration()
+    {
+        $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
+        if ($jtoken != false) {
+            return (int) ($jtoken['expiration'] ?? 0);
+        }
+        return 0;
+    }
+
     private function GetAccessToken()
     {
         $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
         if ($jtoken != false) {
-            $access_token = isset($jtoken['access_token']) ? $jtoken['access_token'] : '';
-            $expiration = isset($jtoken['expiration']) ? $jtoken['expiration'] : 0;
+            $access_token = $jtoken['access_token'] ?? '';
+            $expiration = $jtoken['expiration'] ?? 0;
             if ($expiration < time()) {
                 $this->SendDebug(__FUNCTION__, 'access_token expired', 0);
                 $access_token = '';
@@ -395,29 +416,94 @@ class AutomowerConnectSplitter extends IPSModule
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $connection_type = $this->ReadPropertyInteger('connection_type');
-            if ($connection_type == self::$CONNECTION_OAUTH) {
-                $this->RegisterOAuth($this->oauthIdentifer);
-            } else {
-                if ($this->GetAccessToken() == '') {
-                    $this->RenewToken();
-                }
-            }
             $module_disable = $this->ReadPropertyBoolean('module_disable');
-            if ($module_disable == false) {
+            $invalid_states = [self::$IS_INVALIDPREREQUISITES, self::$IS_UPDATEUNCOMPLETED, self::$IS_INVALIDCONFIG];
+            if ($module_disable == false && in_array($this->GetStatus(), $invalid_states) == false) {
+                $connection_type = $this->ReadPropertyInteger('connection_type');
+                if ($connection_type == self::$CONNECTION_OAUTH) {
+                    $this->RegisterOAuth($this->oauthIdentifer);
+                } else {
+                    if ($this->GetAccessToken() == '') {
+                        $this->RenewToken();
+                    }
+                }
                 $this->SetRefreshTimer();
             }
         }
 
+        // $data[0] = neuer Status, $data[1] = alter Status
         if (IPS_GetKernelRunlevel() == KR_READY && $message == IM_CHANGESTATUS && $senderID == $this->GetConnectionID()) {
             $this->SendDebug(__FUNCTION__, 'timestamp=' . $timestamp . ', senderID=' . $senderID . ', message=' . $message . ', data=' . print_r($data, true), 0);
-            if ($data[0] == IS_ACTIVE && $data[1] != IS_ACTIVE) {
-                $module_disable = $this->ReadPropertyBoolean('module_disable');
-                if ($module_disable == false) {
-                    $this->MaintainTimer('RenewTimer', 60 * 1000);
+            // jeder Statuswechsel des IO wird protokolliert, auch ohne Reaktion des Splitters
+            $log = 'IO status ' . $data[1] . ' => ' . $data[0];
+            $module_disable = $this->ReadPropertyBoolean('module_disable');
+            if ($module_disable) {
+                $log .= ' (instance disabled)';
+            } elseif ($data[0] >= IS_EBASE) {
+                // Fehler im WebSocket-IO (meist abgelaufener/abgewiesener Token): Prüfung anstoßen, sofern nicht schon aktiv
+                if ($this->GetBuffer('ParentErrorCount') == '') {
+                    $log .= ' (error), check in 5s';
+                    $this->SetBuffer('ParentErrorCount', '0');
+                    $this->MaintainTimer('ParentCheck', 5 * 1000);
+                } else {
+                    $log .= ' (error), check already pending';
                 }
+            } elseif ($data[0] == IS_ACTIVE) {
+                $log .= ' (active)';
+                $this->SetBuffer('ParentErrorCount', '');
+                $this->MaintainTimer('ParentCheck', 0);
+            } elseif ($data[0] == IS_INACTIVE) {
+                $log .= ' (inactive)';
             }
+            $this->AddModuleActivity($log);
         }
+    }
+
+    // Reaktion auf einen Fehler des WebSocket-IO
+    // - Token abgelaufen bzw. läuft bald ab: sofort erneuern (setzt den IO mit dem neuen Token neu auf)
+    // - Token noch gültig: dem IO zunächst 5 Minuten für den eigenen Reconnect lassen
+    // - IO weiterhin im Fehler: Token erneuern und IO neu aufsetzen, dann mit wachsendem Abstand (bis 60 Minuten) wiederholen
+    private function ParentCheck()
+    {
+        $this->MaintainTimer('ParentCheck', 0);
+
+        $cID = $this->GetConnectionID();
+        $io_status = IPS_InstanceExists($cID) ? IPS_GetInstance($cID)['InstanceStatus'] : 0;
+        if ($io_status < IS_EBASE) {
+            $this->SendDebug(__FUNCTION__, 'IO status ' . $io_status . ' => nothing to do', 0);
+            $this->AddModuleActivity('IO status ' . $io_status . ', no action');
+            $this->SetBuffer('ParentErrorCount', '');
+            return;
+        }
+
+        $module_disable = $this->ReadPropertyBoolean('module_disable');
+        if ($module_disable || $this->CheckStatus() == self::$STATUS_INVALID) {
+            $this->SendDebug(__FUNCTION__, 'instance disabled/invalid => skip', 0);
+            $this->SetBuffer('ParentErrorCount', '');
+            return;
+        }
+
+        $count = (int) $this->GetBuffer('ParentErrorCount');
+        $remaining = $this->GetAccessTokenExpiration() - time();
+        $this->SendDebug(__FUNCTION__, 'IO status ' . $io_status . ', count=' . $count . ', access_token remaining ' . $remaining . 's', 0);
+
+        if ($remaining < 15 * 60) {
+            $this->AddModuleActivity('IO error ' . $io_status . ', access_token expired/expiring => renew');
+        } elseif ($count == 0) {
+            $this->AddModuleActivity('IO error ' . $io_status . ', access_token valid => wait 5m for reconnect of IO');
+            $this->SetBuffer('ParentErrorCount', '1');
+            $this->MaintainTimer('ParentCheck', 5 * 60 * 1000);
+            return;
+        } else {
+            $this->AddModuleActivity('IO still in error ' . $io_status . ' => renew access_token, restart IO');
+        }
+
+        $this->RenewToken();
+
+        $count++;
+        $min = min(5 * (2 ** ($count - 1)), 60);
+        $this->SetBuffer('ParentErrorCount', (string) $count);
+        $this->MaintainTimer('ParentCheck', $min * 60 * 1000);
     }
 
     private function GetFormElements()
@@ -614,8 +700,10 @@ class AutomowerConnectSplitter extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
+
+        $formActions[] = $this->GetModuleActivityFormAction();
 
         return $formActions;
     }
@@ -626,6 +714,9 @@ class AutomowerConnectSplitter extends IPSModule
         switch ($ident) {
             case 'RenewToken':
                 $this->RenewToken();
+                break;
+            case 'ParentCheck':
+                $this->ParentCheck();
                 break;
             default:
                 $r = false;
@@ -673,14 +764,15 @@ class AutomowerConnectSplitter extends IPSModule
         }
 
         $code = $_GET['code'];
-        $this->SendDebug(__FUNCTION__, 'code=' . $code, 0);
+        $this->SendDebug(__FUNCTION__, $this->MaskSecrets('code=' . $code, [$code], ['code']), 0);
 
         $jdata = $this->Call4ApiToken(['code' => $code]);
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata), 0);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'got no token', 0);
             $this->SetRefreshToken('');
             $this->SetAccessToken('');
+            $this->MaintainStatus(self::$IS_NOLOGIN);
             return false;
         }
 
@@ -689,6 +781,7 @@ class AutomowerConnectSplitter extends IPSModule
         $this->SetAccessToken($access_token, $expiration);
         $refresh_token = $jdata['refresh_token'];
         $this->SetRefreshToken($refresh_token);
+        $this->AddModuleActivity('login via IP-Symcon Connect');
 
         if ($this->GetStatus() == self::$IS_NOLOGIN) {
             $this->MaintainStatus(IS_ACTIVE);
@@ -703,7 +796,7 @@ class AutomowerConnectSplitter extends IPSModule
 
         $url = 'https://oauth.ipmagic.de/access_token/' . $this->oauthIdentifer;
         $this->SendDebug(__FUNCTION__, 'url=' . $url, 0);
-        $this->SendDebug(__FUNCTION__, '    content=' . print_r($content, true), 0);
+        $this->SendDebug(__FUNCTION__, '    content=' . $this->MaskSecrets($content, [], ['code']), 0);
 
         $headerfields = [
             'Content-Type' => 'application/x-www-form-urlencoded',
@@ -758,7 +851,7 @@ class AutomowerConnectSplitter extends IPSModule
 
             $this->SendDebug(__FUNCTION__, ' => head=' . $head, 0);
             if ($body == '' || ctype_print($body)) {
-                $this->SendDebug(__FUNCTION__, ' => body=' . $body, 0);
+                $this->SendDebug(__FUNCTION__, ' => body=' . $this->MaskSecrets($body), 0);
             } else {
                 $this->SendDebug(__FUNCTION__, ' => body potentially contains binary data, size=' . strlen($body), 0);
             }
@@ -783,8 +876,8 @@ class AutomowerConnectSplitter extends IPSModule
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'no data';
             } else {
-                $jbody = json_decode($body, true);
-                if ($jbody == '') {
+                $jbody = @json_decode($body, true);
+                if ($jbody == false) {
                     $statuscode = self::$IS_NODATA;
                     $err = 'malformed response';
                 } elseif (isset($jbody['refresh_token']) == false) {
@@ -836,7 +929,7 @@ class AutomowerConnectSplitter extends IPSModule
 
         $this->SendDebug(__FUNCTION__, 'http-post: url=' . $url, 0);
         $this->SendDebug(__FUNCTION__, '    header=' . print_r($header, true), 0);
-        $this->SendDebug(__FUNCTION__, '    postdata=' . http_build_query($postdata), 0);
+        $this->SendDebug(__FUNCTION__, '    postdata=' . $this->MaskSecrets(http_build_query($postdata), [$api_key, $api_secret, $password]), 0);
 
         $time_start = microtime(true);
 
@@ -847,7 +940,7 @@ class AutomowerConnectSplitter extends IPSModule
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postdata));
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $curl_exec_timeout);
 
         $attempt = 1;
         do {
@@ -867,7 +960,7 @@ class AutomowerConnectSplitter extends IPSModule
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);
-        $this->SendDebug(__FUNCTION__, ' => cdata=' . $cdata, 0);
+        $this->SendDebug(__FUNCTION__, ' => cdata=' . $this->MaskSecrets($cdata), 0);
 
         $statuscode = 0;
         $err = '';
@@ -889,8 +982,8 @@ class AutomowerConnectSplitter extends IPSModule
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode($cdata, true);
+            if ($jdata == false || isset($jdata['access_token']) == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
@@ -924,7 +1017,9 @@ class AutomowerConnectSplitter extends IPSModule
                 $refresh_token = $this->GetRefreshToken();
                 if ($refresh_token == '') {
                     $this->SendDebug(__FUNCTION__, 'has no refresh_token', 0);
+                    $this->AddModuleActivity('no refresh_token, login required');
                     $this->SetAccessToken('');
+                    $this->MaintainTimer('RenewTimer', 0);
                     $this->MaintainStatus(self::$IS_NOLOGIN);
                     IPS_SemaphoreLeave($this->SemaphoreID);
                     return false;
@@ -940,13 +1035,18 @@ class AutomowerConnectSplitter extends IPSModule
         }
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'got no access_token', 0);
+            $this->AddModuleActivity('renewal of access_token failed, retry in 5m');
             $this->SetAccessToken('');
+            // erneuter Versuch in 5 Minuten (sonst bliebe der RenewTimer auf seinem alten Intervall, ggfs. 100ms)
+            $module_disable = $this->ReadPropertyBoolean('module_disable');
+            $this->MaintainTimer('RenewTimer', $module_disable ? 0 : 5 * 60 * 1000);
             IPS_SemaphoreLeave($this->SemaphoreID);
             return false;
         }
 
         $access_token = $jdata['access_token'];
         $expiration = time() + $jdata['expires_in'];
+        $this->AddModuleActivity('access_token renewed, valid until ' . date('d.m.y H:i:s', $expiration));
         $this->SetAccessToken($access_token, $expiration);
         if (isset($jdata['refresh_token'])) {
             $refresh_token = $jdata['refresh_token'];
@@ -971,8 +1071,12 @@ class AutomowerConnectSplitter extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
+        if (isset($jdata['Buffer']) == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
+            return;
+        }
         $this->SendDataToChildren(json_encode(['DataID' => '{D62B246F-6BE0-9D6C-C415-FD12560D70C9}', 'Buffer' => $jdata['Buffer']]));
     }
 
@@ -983,12 +1087,15 @@ class AutomowerConnectSplitter extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
+        if ($jdata == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
+            return '';
+        }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
 
-        $callerID = $jdata['CallerID'];
-        $this->SendDebug(__FUNCTION__, 'caller=' . $callerID . '(' . IPS_GetName($callerID) . ')', 0);
-        $_IPS['CallerID'] = $callerID;
+        $callerID = (int) ($jdata['CallerID'] ?? 0);
+        $this->SendDebug(__FUNCTION__, 'caller=' . $callerID . '(' . (IPS_ObjectExists($callerID) ? IPS_GetName($callerID) : '-') . ')', 0);
 
         $ret = '';
         if (isset($jdata['Function'])) {
@@ -1088,8 +1195,6 @@ class AutomowerConnectSplitter extends IPSModule
 
         $cdata = $this->do_HttpRequest($url, $header, $postdata);
 
-        $this->MaintainStatus(IS_ACTIVE);
-
         $this->SetBuffer('LastApiCall', time());
 
         IPS_SemaphoreLeave($this->SemaphoreID);
@@ -1111,7 +1216,7 @@ class AutomowerConnectSplitter extends IPSModule
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         if ($header != '') {
-            $this->SendDebug(__FUNCTION__, '    header=' . print_r($header, true), 0);
+            $this->SendDebug(__FUNCTION__, '    header=' . $this->MaskSecrets($header), 0);
             curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
         }
         if ($postdata != '') {
@@ -1121,7 +1226,7 @@ class AutomowerConnectSplitter extends IPSModule
         }
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $curl_exec_timeout);
 
         $attempt = 1;
         do {
@@ -1161,8 +1266,8 @@ class AutomowerConnectSplitter extends IPSModule
             } elseif ($httpcode == 400 || $httpcode == 404) {
                 // 400 = Failure, bad request
                 // 404 = Failure, requested resource not found (e.a.)
-                $jdata = json_decode($cdata, true);
-                if ($jdata == '') {
+                $jdata = @json_decode($cdata, true);
+                if ($jdata == false) {
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
@@ -1184,8 +1289,8 @@ class AutomowerConnectSplitter extends IPSModule
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode($cdata, true);
+            if ($jdata == false) {
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             } else {
@@ -1197,6 +1302,8 @@ class AutomowerConnectSplitter extends IPSModule
             $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
             $this->MaintainStatus($statuscode);
+        } else {
+            $this->MaintainStatus(IS_ACTIVE);
         }
 
         $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
@@ -1227,9 +1334,9 @@ class AutomowerConnectSplitter extends IPSModule
         $this->UpdateConfigurationForParent();
 
         $cdata = $this->GetMowerList();
-        $mowers = $cdata != '' ? json_decode($cdata, true) : '';
+        $mowers = @json_decode((string) $cdata, true);
         $this->SendDebug(__FUNCTION__, 'mowers=' . print_r($mowers, true), 0);
-        if ($mowers == '') {
+        if ($mowers == false || isset($mowers['data']) == false) {
             $this->MaintainStatus(self::$IS_UNAUTHORIZED);
             $msg = $this->Translate('Invalid account-data');
             $this->PopupMessage($msg);
@@ -1237,14 +1344,14 @@ class AutomowerConnectSplitter extends IPSModule
         }
 
         $msg = $this->Translate('Valid account-data') . PHP_EOL;
-        foreach ($mowers['data'] as $mower) {
+        foreach ((array) $mowers['data'] as $mower) {
             $this->SendDebug(__FUNCTION__, 'mower=' . print_r($mower, true), 0);
             $id = $this->GetArrayElem($mower, 'id', '');
             $name = $this->GetArrayElem($mower, 'attributes.system.name', '');
             $model = $this->GetArrayElem($mower, 'attributes.system.model', '');
             $serial = $this->GetArrayElem($mower, 'attributes.system.serialNumber', '');
 
-            $msg = $this->Translate('Mower') . ' "' . $name . '", ' . $this->Translate('Model') . '=' . $model . PHP_EOL;
+            $msg .= $this->Translate('Mower') . ' "' . $name . '", ' . $this->Translate('Model') . '=' . $model . PHP_EOL;
             $this->SendDebug(__FUNCTION__, 'id=' . $id . ', name=' . $name . ', model=' . $model, 0);
         }
         $this->PopupMessage($msg);

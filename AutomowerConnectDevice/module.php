@@ -413,7 +413,9 @@ class AutomowerConnectDevice extends IPSModule
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
 
         if ($Message == IPS_KERNELMESSAGE && $Data[0] == KR_READY) {
-            $this->SetUpdateTimer();
+            if ($this->GetStatus() == IS_ACTIVE) {
+                $this->SetUpdateTimer();
+            }
         }
     }
 
@@ -434,7 +436,7 @@ class AutomowerConnectDevice extends IPSModule
         if (is_null($min)) {
             $this->WriteAttributeString('ManualUpdateInterval', '');
         } else {
-            $this->WriteAttributeString('ManualUpdateInterval', $min);
+            $this->WriteAttributeString('ManualUpdateInterval', (string) $min);
         }
         $this->SetUpdateTimer($min);
     }
@@ -473,14 +475,14 @@ class AutomowerConnectDevice extends IPSModule
             return false;
         }
 
-        $mower = json_decode($cdata, true);
-        if ($mower == []) {
-            $this->SendDebug(__FUNCTION__, 'got no data', 0);
+        $mower = @json_decode($cdata, true);
+        if ($mower == false) {
+            $this->SendDebug(__FUNCTION__, 'got no/invalid data', 0);
             return false;
         }
         $this->SendDebug(__FUNCTION__, 'mower=' . print_r($mower, true), 0);
 
-        $attributes = $this->GetArrayElem($mower, 'data.attributes', '');
+        $attributes = (array) $this->GetArrayElem($mower, 'data.attributes', []);
         $this->SendDebug(__FUNCTION__, 'type=query, attributes=' . print_r($attributes, true), 0);
         $this->DecodeAttributes($attributes);
 
@@ -519,8 +521,6 @@ class AutomowerConnectDevice extends IPSModule
                 $this->SendDebug(__FUNCTION__, 'mower_state="' . $mower_state . '" => ' . $mowerState . '(' . $s . ')', 0);
                 $this->SetValue('MowerState', $mowerState);
             }
-
-            $oldActivity = $this->GetValue('MowerActivity');
 
             $mowerActivity = self::$ACTIVITY_UNKNOWN;
             $mower_activity = $this->GetArrayElem($attributes, 'mower.activity', '', $fnd);
@@ -567,6 +567,7 @@ class AutomowerConnectDevice extends IPSModule
 
             $this->SendDebug(__FUNCTION__, 'enable ActionStart=' . $this->bool2str($enableStart) . ',  ActionPause=' . $this->bool2str($enablePause) . ', ActionPark=' . $this->bool2str($enablePark), 0);
 
+            // Start ist immer möglich (z. B. auch, um einen manuellen Mähvorgang zu verlängern)
             $enableStart = true;
             $chg = $this->AdjustAction('MowerActionStart', $enableStart);
             $chg |= $this->AdjustAction('MowerActionPause', $enablePause);
@@ -615,25 +616,15 @@ class AutomowerConnectDevice extends IPSModule
                     $isWorking = false;
                     break;
             }
-            switch ($oldActivity) {
-                case self::$ACTIVITY_LEAVING:
-                case self::$ACTIVITY_GOING_HOME:
-                case self::$ACTIVITY_CUTTING:
-                    $wasWorking = true;
-                    break;
-                default:
-                    $wasWorking = false;
-                    break;
-            }
             $tstamp = $this->ReadAttributeInteger('WorkingStart');
-            $this->SendDebug(__FUNCTION__, 'isWorking=' . $isWorking . ', wasWorking=' . $wasWorking . ', tstamp[GET]=' . $tstamp, 0);
+            $this->SendDebug(__FUNCTION__, 'isWorking=' . $this->bool2str($isWorking) . ', tstamp[GET]=' . $tstamp, 0);
 
             if ($tstamp > 0) {
                 $daily_working = $this->ReadAttributeInteger('DailyWorking');
                 $duration = $daily_working + ((time() - $tstamp) / 60);
                 $this->SetValue('DailyWorking', $duration);
                 $this->SendDebug(__FUNCTION__, 'daily_working[GET]=' . $daily_working . ', duration=' . $duration, 0);
-                if (!$isWorking) {
+                if ($isWorking == false) {
                     $this->WriteAttributeInteger('WorkingStart', 0);
                     $this->WriteAttributeInteger('DailyWorking', 0);
                     $this->SendDebug(__FUNCTION__, 'tstamp[CLR], daily_working[CLR]', 0);
@@ -665,7 +656,7 @@ class AutomowerConnectDevice extends IPSModule
             if ($fnd) {
                 $mowerState = $this->GetValue('MowerState');
                 if ($mowerState == self::$STATE_RESTRICTED) {
-                    if ($restricted_reason == 'NOT_APPLICABLE' && $mower_activity == 'PARKED_IN_CS') {
+                    if ($restricted_reason == 'NOT_APPLICABLE' && $this->GetValue('MowerActivity') == self::$ACTIVITY_PARKED) {
                         $restricted_reason = 'UNTIL_FURTHER_NOTICE';
                     }
                     $restrictedReason = $this->decode_restrictedReason($restricted_reason);
@@ -790,9 +781,13 @@ class AutomowerConnectDevice extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
-        $jbuffer = json_decode($jdata['Buffer'], true);
+        $jbuffer = @json_decode((string) $this->GetArrayElem($jdata, 'Buffer', ''), true);
+        if ($jbuffer == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid/empty buffer', 0);
+            return;
+        }
 
         $connectionId = $this->GetArrayElem($jbuffer, 'connectionId', '');
         if ($connectionId != '') {
@@ -809,7 +804,7 @@ class AutomowerConnectDevice extends IPSModule
                 return;
             }
 
-            $attributes = $this->GetArrayElem($jbuffer, 'attributes', '');
+            $attributes = (array) $this->GetArrayElem($jbuffer, 'attributes', []);
             $_attributes = false;
             switch ($type) {
                 case 'settings-event':
@@ -857,11 +852,14 @@ class AutomowerConnectDevice extends IPSModule
                             }
                         }
                      */
-                    $_attributes = [
-                        'settings' => [
-                            'cuttingHeight' => $attributes['cuttingHeight']['height'],
-                        ],
-                    ];
+                    $height = $this->GetArrayElem($attributes, 'cuttingHeight.height', 0, $fnd);
+                    if ($fnd) {
+                        $_attributes = [
+                            'settings' => [
+                                'cuttingHeight' => $height,
+                            ],
+                        ];
+                    }
                     break;
                 case 'headLights-event-v2':
                     /*
@@ -871,9 +869,15 @@ class AutomowerConnectDevice extends IPSModule
                             }
                         }
                      */
-                    $_attributes = [
-                        'settings' => $attributes,
-                    ];
+                    // Schreibweise laut API-Doku "headLight", ausgewertet wird (wie bei der Abfrage) "headlight"
+                    $headlight = $attributes['headlight'] ?? ($attributes['headLight'] ?? false);
+                    if ($headlight != false) {
+                        $_attributes = [
+                            'settings' => [
+                                'headlight' => $headlight,
+                            ],
+                        ];
+                    }
                     break;
                 case 'messages-event-v2':
                     /*
@@ -929,11 +933,13 @@ class AutomowerConnectDevice extends IPSModule
                             }
                         }
                      */
-                    $_attributes = [
-                        'positions' => [
-                            $attributes['position'],
-                        ],
-                    ];
+                    if (isset($attributes['position']['latitude'], $attributes['position']['longitude'])) {
+                        $_attributes = [
+                            'positions' => [
+                                $attributes['position'],
+                            ],
+                        ];
+                    }
                     break;
                 default:
                     break;
@@ -1008,7 +1014,7 @@ class AutomowerConnectDevice extends IPSModule
                 break;
         }
         if ($r) {
-            $this->Setvalue($ident, $value);
+            $this->SetValue($ident, $value);
         }
     }
 
@@ -1273,8 +1279,11 @@ class AutomowerConnectDevice extends IPSModule
         if ($cdata == '') {
             return false;
         }
-        $jdata = json_decode($cdata, true);
-        $status = $jdata['status'];
+        $jdata = @json_decode($cdata, true);
+        if ($jdata == false) {
+            return false;
+        }
+        $status = $jdata['status'] ?? '';
         if ($status != 'ok') {
             return false;
         }

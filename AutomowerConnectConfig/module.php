@@ -100,7 +100,7 @@ class AutomowerConnectConfig extends IPSModule
             ];
             $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
             $data = $this->SendDataToParent(json_encode($sdata));
-            $mowers = @json_decode($data, true);
+            $mowers = @json_decode((string) $data, true);
             $this->SendDebug(__FUNCTION__, 'mowers=' . print_r($mowers, true), 0);
             if (is_array($mowers)) {
                 $dataCache['data']['mowers'] = $mowers;
@@ -112,7 +112,7 @@ class AutomowerConnectConfig extends IPSModule
         $instIDs = (array) IPS_GetInstanceListByModuleID($guid);
 
         if (is_array($mowers)) {
-            foreach ($mowers['data'] as $mower) {
+            foreach ((array) $this->GetArrayElem($mowers, 'data', []) as $mower) {
                 $this->SendDebug(__FUNCTION__, 'mower=' . print_r($mower, true), 0);
 
                 $id = $this->GetArrayElem($mower, 'id', '');
