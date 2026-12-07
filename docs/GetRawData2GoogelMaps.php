@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Beispiel zur Datestellung der GPS-Ќoordinaten mit Hilfe von GooleMaps (siehe https://github.com/demel42/IPSymconGoogleMaps.git)
+// Beispiel zur Darstellung der GPS-Koordinaten mit Hilfe von GoogleMaps (siehe https://github.com/demel42/IPSymconGoogleMaps.git)
 // in dem Script verwendete Objekt-ID's durch die eigenen ID's ersetzen
 
 $cdata = AutomowerConnect_GetRawData(24687 /*[Rasenmäher\Automower]*/, 'LastLocations');

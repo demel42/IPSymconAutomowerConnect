@@ -1,11 +1,12 @@
 # Versions-Historie
 
-- 3.15 @ 07.12.2026 08:38
+- 3.15 @ 07.12.2026 12:41
   - Änderung: Variablenprofil "Automower.State": Werte farblich gekennzeichnet, "fataler Fehler" heißt nun "Fehler"
   - Änderung: Variablenprofil "Automower.Activity": kürzere Bezeichnungen "Eingriff erforderlich" und "zurück zur Ladestation"
   - Änderung: Variablenprofil "Automower.Connection": Icons "cloud" bzw. "cloud-slash" statt "Alarm"
   - Hinweis: bestehende Profile werden nicht automatisch angepasst; ggfs. über "Variablenprofile neu installieren" übernehmen
   - Fix: fehlerhafter OAuth-Rückruf verwirft keine gültige Anmeldung mehr
+  - Fix: Schreibfehler in den Beispiel-Scripten
   - interne Änderungen
     - GitHub-Action (Style-Check) entfernt
 
