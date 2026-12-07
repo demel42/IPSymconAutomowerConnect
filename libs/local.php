@@ -155,16 +155,16 @@ trait AutomowerConnectLocalLib
         $associations = [
             ['Wert' => self::$STATE_UNKNOWN, 'Name' => $this->Translate('unknown'), 'Farbe' => -1],
             ['Wert' => self::$STATE_NOT_APPLICABLE, 'Name' => $this->Translate('not applicable'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_PAUSED, 'Name' => $this->Translate('paused'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_IN_OPERATION, 'Name' => $this->Translate('in operation'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_WAIT_UPDATING, 'Name' => $this->Translate('wait updating'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_WAIT_POWER_UP, 'Name' => $this->Translate('wait power up'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_RESTRICTED, 'Name' => $this->Translate('restricted'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_OFF, 'Name' => $this->Translate('off'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_STOPPED, 'Name' => $this->Translate('stopped'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_ERROR, 'Name' => $this->Translate('error'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_FATAL_ERROR, 'Name' => $this->Translate('fatal error'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_ERROR_AT_POWER_UP, 'Name' => $this->Translate('error at power up'), 'Farbe' => -1],
+            ['Wert' => self::$STATE_PAUSED, 'Name' => $this->Translate('paused'), 'Farbe' => 0xFFD000],
+            ['Wert' => self::$STATE_IN_OPERATION, 'Name' => $this->Translate('in operation'), 'Farbe' => 0x00A700],
+            ['Wert' => self::$STATE_WAIT_UPDATING, 'Name' => $this->Translate('wait updating'), 'Farbe' => 0x9932CC],
+            ['Wert' => self::$STATE_WAIT_POWER_UP, 'Name' => $this->Translate('wait power up'), 'Farbe' => 0x9932CC],
+            ['Wert' => self::$STATE_RESTRICTED, 'Name' => $this->Translate('restricted'), 'Farbe' => 0xFFD000],
+            ['Wert' => self::$STATE_OFF, 'Name' => $this->Translate('off'), 'Farbe' => 0xFFA500],
+            ['Wert' => self::$STATE_STOPPED, 'Name' => $this->Translate('stopped'), 'Farbe' => 0xFFA500],
+            ['Wert' => self::$STATE_ERROR, 'Name' => $this->Translate('error'), 'Farbe' => 0xFF0000],
+            ['Wert' => self::$STATE_FATAL_ERROR, 'Name' => $this->Translate('fatal error'), 'Farbe' => 0xFF0000],
+            ['Wert' => self::$STATE_ERROR_AT_POWER_UP, 'Name' => $this->Translate('error at power up'), 'Farbe' => 0xFF0000],
         ];
         $this->CreateVarProfile('Automower.State', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
 
@@ -336,10 +336,10 @@ trait AutomowerConnectLocalLib
         $this->CreateVarProfile('Automower.Error', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
 
         $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('Disconnected'), 'Farbe' => 0xEE0000],
-            ['Wert' => true, 'Name' => $this->Translate('Connected'), 'Farbe' => -1],
+            ['Wert' => false, 'Name' => $this->Translate('Disconnected'), 'Icon' => 'cloud-slash', 'Farbe' => 0xEE0000],
+            ['Wert' => true, 'Name' => $this->Translate('Connected'), 'Icon' => 'cloud', 'Farbe' => -1],
         ];
-        $this->CreateVarProfile('Automower.Connection', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 1, 'Alarm', $associations, $reInstall);
+        $this->CreateVarProfile('Automower.Connection', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 1, '', $associations, $reInstall);
 
         $this->CreateVarProfile('Automower.Battery', VARIABLETYPE_INTEGER, ' %', 0, 0, 0, 0, 'Battery', [], $reInstall);
         $this->CreateVarProfile('Automower.Location', VARIABLETYPE_FLOAT, ' °', 0, 0, 0, 5, '', [], $reInstall);

@@ -1,5 +1,14 @@
 # Versions-Historie
 
+- 3.15 @ 07.12.2026 08:38
+  - Änderung: Variablenprofil "Automower.State": Werte farblich gekennzeichnet, "fataler Fehler" heißt nun "Fehler"
+  - Änderung: Variablenprofil "Automower.Activity": kürzere Bezeichnungen "Eingriff erforderlich" und "zurück zur Ladestation"
+  - Änderung: Variablenprofil "Automower.Connection": Icons "cloud" bzw. "cloud-slash" statt "Alarm"
+  - Hinweis: bestehende Profile werden nicht automatisch angepasst; ggfs. über "Variablenprofile neu installieren" übernehmen
+  - Fix: fehlerhafter OAuth-Rückruf verwirft keine gültige Anmeldung mehr
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 3.14 @ 03.12.2026 11:59
   - Fix: Fehlerstatus der Splitter-Instanz wurde nach einem fehlgeschlagenen API-Aufruf sofort wieder auf "aktiv" gesetzt
   - Fix: nach fehlgeschlagener Token-Erneuerung wurde ggfs. in sehr kurzen Abständen wiederholt; nun erneuter Versuch nach 5 Minuten
