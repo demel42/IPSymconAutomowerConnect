@@ -267,13 +267,21 @@ class AutomowerConnectConfig extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
         }
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Expert area',
+            'expanded'  => false,
+            'items'     => [
+                $this->GetInformationFormItem(),
+            ],
+        ];
+
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

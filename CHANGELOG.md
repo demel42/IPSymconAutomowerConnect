@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 3.16 @ 16.12.2026 09:38
+  - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen; die Gesamtzeiten der Statistik werden dabei in Stunden angezeigt
+  - Änderung: Konfigurationsformular: Panel "Protokollierung und Debug" (Meldung bei inaktivem Gateway, API-Aufruf-Statistik, Geheimnisse im Debug), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
+  - Änderung: Variablenprofile werden erst beim Übernehmen der Konfiguration angelegt; Schaltfläche "Variablenprofile erneut einrichten" nur noch in der Mäher-Instanz (nicht mehr im Splitter)
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen
+    - Formular: Panel "Protokollierung und Debug", Modul-Informationen auch im Debug
+
 - 3.15 @ 07.12.2026 12:41
   - Änderung: Variablenprofil "Automower.State": Werte farblich gekennzeichnet, "fataler Fehler" heißt nun "Fehler"
   - Änderung: Variablenprofil "Automower.Activity": kürzere Bezeichnungen "Eingriff erforderlich" und "zurück zur Ladestation"

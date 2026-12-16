@@ -646,11 +646,7 @@ class AutomowerConnectSplitter extends IPSModule
             'caption' => 'Communication'
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'collectApiCallStats',
-            'caption' => 'Collect data of API calls'
-        ];
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
 
         return $formElements;
     }
@@ -662,7 +658,7 @@ class AutomowerConnectSplitter extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -683,28 +679,20 @@ class AutomowerConnectSplitter extends IPSModule
             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "TestAccount", "");',
         ];
 
-        $items = [
-            $this->GetInstallVarProfilesFormItem(),
-            [
-                'type'    => 'Button',
-                'caption' => 'Clear token',
-                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
-            ],
-        ];
-
-        $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
-        if ($collectApiCallStats) {
-            $items[] = $this->GetApiCallStatsFormItem();
-        }
-
         $formActions[] = [
             'type'      => 'ExpansionPanel',
             'caption'   => 'Expert area',
             'expanded'  => false,
-            'items'     => $items,
+            'items'     => [
+                [
+                    'type'    => 'Button',
+                    'caption' => 'Clear token',
+                    'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
+                ],
+                $this->GetInformationFormItem(),
+            ],
         ];
 
-        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         $formActions[] = $this->GetModuleActivityFormAction();

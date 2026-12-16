@@ -46,14 +46,14 @@ class AutomowerConnectDevice extends IPSModule
 
         $this->RegisterPropertyInteger('update_interval', 60);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('ManualUpdateInterval', '');
         $this->RegisterAttributeInteger('WorkingStart', 0);
         $this->RegisterAttributeInteger('DailyWorking', 0);
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->SetBuffer('LastLocations', '');
 
@@ -168,6 +168,11 @@ class AutomowerConnectDevice extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
+
         $this->MaintainReferences();
 
         if ($this->CheckPrerequisites() != false) {
@@ -195,51 +200,51 @@ class AutomowerConnectDevice extends IPSModule
         $with_statistics = $this->ReadPropertyBoolean('with_statistics');
 
         $vpos = 0;
-        $this->MaintainVariable('Connected', $this->Translate('Connection status'), VARIABLETYPE_BOOLEAN, 'Automower.Connection', $vpos++, true);
-        $this->MaintainVariable('Battery', $this->Translate('Battery capacity'), VARIABLETYPE_INTEGER, 'Automower.Battery', $vpos++, true);
+        $this->CommonMaintainVariable('Connected', $this->Translate('Connection status'), VARIABLETYPE_BOOLEAN, 'Automower.Connection', $vpos++, true, false);
+        $this->CommonMaintainVariable('Battery', $this->Translate('Battery capacity'), VARIABLETYPE_INTEGER, 'Automower.Battery', $vpos++, true, false);
         $this->MaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_STRING, '', $vpos++, true);
-        $this->MaintainVariable('MowerState', $this->Translate('Mower status'), VARIABLETYPE_INTEGER, 'Automower.State', $vpos++, true);
-        $this->MaintainVariable('MowerActivity', $this->Translate('Mower activity'), VARIABLETYPE_INTEGER, 'Automower.Activity', $vpos++, true);
+        $this->CommonMaintainVariable('MowerState', $this->Translate('Mower status'), VARIABLETYPE_INTEGER, 'Automower.State', $vpos++, true, false);
+        $this->CommonMaintainVariable('MowerActivity', $this->Translate('Mower activity'), VARIABLETYPE_INTEGER, 'Automower.Activity', $vpos++, true, false);
         $this->MaintainVariable('RestrictedReason', $this->Translate('Restricted reason'), VARIABLETYPE_STRING, '', $vpos++, true);
-        $this->MaintainVariable('NextStart', $this->Translate('Next start'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('NextStart', $this->Translate('Next start'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true, false);
 
-        $this->MaintainVariable('MowerActionStart', $this->Translate('Start action'), VARIABLETYPE_INTEGER, 'Automower.ActionStart', $vpos++, true);
+        $this->CommonMaintainVariable('MowerActionStart', $this->Translate('Start action'), VARIABLETYPE_INTEGER, 'Automower.ActionStart', $vpos++, true, true);
         $this->MaintainAction('MowerActionStart', true);
-        $this->MaintainVariable('MowerActionPause', $this->Translate('Pause action'), VARIABLETYPE_INTEGER, 'Automower.ActionPause', $vpos++, true);
+        $this->CommonMaintainVariable('MowerActionPause', $this->Translate('Pause action'), VARIABLETYPE_INTEGER, 'Automower.ActionPause', $vpos++, true, true);
         $this->MaintainAction('MowerActionPause', true);
-        $this->MaintainVariable('MowerActionPark', $this->Translate('Park action'), VARIABLETYPE_INTEGER, 'Automower.ActionPark', $vpos++, true);
+        $this->CommonMaintainVariable('MowerActionPark', $this->Translate('Park action'), VARIABLETYPE_INTEGER, 'Automower.ActionPark', $vpos++, true, true);
         $this->MaintainAction('MowerActionPark', true);
 
-        $this->MaintainVariable('DailyReference', $this->Translate('Day of cumulation'), VARIABLETYPE_INTEGER, '~UnixTimestampDate', $vpos++, true);
-        $this->MaintainVariable('DailyWorking', $this->Translate('Working time (day)'), VARIABLETYPE_INTEGER, 'Automower.Duration', $vpos++, true);
+        $this->CommonMaintainVariable('DailyReference', $this->Translate('Day of cumulation'), VARIABLETYPE_INTEGER, '~UnixTimestampDate', $vpos++, true, false);
+        $this->CommonMaintainVariable('DailyWorking', $this->Translate('Working time (day)'), VARIABLETYPE_INTEGER, 'Automower.Duration', $vpos++, true, false);
 
-        $this->MaintainVariable('LastErrorCode', $this->Translate('Last error'), VARIABLETYPE_INTEGER, 'Automower.Error', $vpos++, true);
-        $this->MaintainVariable('LastErrorTimestamp', $this->Translate('Timestamp of last error'), VARIABLETYPE_INTEGER, '~UnixTimestampDate', $vpos++, true);
-        $this->MaintainVariable('LastLongitude', $this->Translate('Last position (longitude)'), VARIABLETYPE_FLOAT, 'Automower.Location', $vpos++, $with_gps);
-        $this->MaintainVariable('LastLatitude', $this->Translate('Last position (latitude)'), VARIABLETYPE_FLOAT, 'Automower.Location', $vpos++, $with_gps);
-        $this->MaintainVariable('LastStatus', $this->Translate('Last status'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastErrorCode', $this->Translate('Last error'), VARIABLETYPE_INTEGER, 'Automower.Error', $vpos++, true, false);
+        $this->CommonMaintainVariable('LastErrorTimestamp', $this->Translate('Timestamp of last error'), VARIABLETYPE_INTEGER, '~UnixTimestampDate', $vpos++, true, false);
+        $this->CommonMaintainVariable('LastLongitude', $this->Translate('Last position (longitude)'), VARIABLETYPE_FLOAT, 'Automower.Location', $vpos++, $with_gps, false);
+        $this->CommonMaintainVariable('LastLatitude', $this->Translate('Last position (latitude)'), VARIABLETYPE_FLOAT, 'Automower.Location', $vpos++, $with_gps, false);
+        $this->CommonMaintainVariable('LastStatus', $this->Translate('Last status'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true, false);
 
         $this->MaintainVariable('Position', $this->Translate('Position'), VARIABLETYPE_STRING, '', $vpos++, $save_position);
         if ($save_position) {
             $this->SetVariableLogging('Position', 0 /* Standard */);
         }
 
-        $this->MaintainVariable('HeadlightMode', $this->Translate('Headlight mode'), VARIABLETYPE_INTEGER, 'Automower.HeadlightMode', $vpos++, $with_headlightMode);
+        $this->CommonMaintainVariable('HeadlightMode', $this->Translate('Headlight mode'), VARIABLETYPE_INTEGER, 'Automower.HeadlightMode', $vpos++, $with_headlightMode, true);
         if ($with_headlightMode) {
             $this->MaintainAction('HeadlightMode', true);
         }
-        $this->MaintainVariable('CuttingHeight', $this->Translate('Cutting height'), VARIABLETYPE_INTEGER, 'Automower.CuttingHeight', $vpos++, $with_cuttingHeight);
+        $this->CommonMaintainVariable('CuttingHeight', $this->Translate('Cutting height'), VARIABLETYPE_INTEGER, 'Automower.CuttingHeight', $vpos++, $with_cuttingHeight, true);
         if ($with_cuttingHeight) {
             $this->MaintainAction('CuttingHeight', true);
         }
 
-        $this->MaintainVariable('TotalChargingTime', $this->Translate('Total charging time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics);
-        $this->MaintainVariable('TotalCuttingTime', $this->Translate('Total cutting time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics);
-        $this->MaintainVariable('TotalRunningTime', $this->Translate('Total running time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics);
-        $this->MaintainVariable('TotalSearchingTime', $this->Translate('Total searching time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics);
+        $this->CommonMaintainVariable('TotalChargingTime', $this->Translate('Total charging time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics, false);
+        $this->CommonMaintainVariable('TotalCuttingTime', $this->Translate('Total cutting time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics, false);
+        $this->CommonMaintainVariable('TotalRunningTime', $this->Translate('Total running time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics, false);
+        $this->CommonMaintainVariable('TotalSearchingTime', $this->Translate('Total searching time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics, false);
         $this->MaintainVariable('NumberOfChargingCycles', $this->Translate('Number of charging cycles'), VARIABLETYPE_INTEGER, '', $vpos++, $with_statistics);
         $this->MaintainVariable('NumberOfCollisions', $this->Translate('Number of collisions'), VARIABLETYPE_INTEGER, '', $vpos++, $with_statistics);
-        $this->MaintainVariable('CuttingBladeUsageTime', $this->Translate('Cutting blade usage time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics);
+        $this->CommonMaintainVariable('CuttingBladeUsageTime', $this->Translate('Cutting blade usage time'), VARIABLETYPE_INTEGER, 'Automower.Time', $vpos++, $with_statistics, false);
 
         if ($with_statistics) {
             $this->SetVariableLogging('TotalChargingTime', 1 /* Zähler */);
@@ -354,11 +359,9 @@ class AutomowerConnectDevice extends IPSModule
             'caption' => 'Update interval',
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'log_no_parent',
-            'caption' => 'Generate message when the gateway is inactive',
-        ];
+        $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
 
         return $formElements;
     }
@@ -370,7 +373,7 @@ class AutomowerConnectDevice extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -399,10 +402,10 @@ class AutomowerConnectDevice extends IPSModule
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
