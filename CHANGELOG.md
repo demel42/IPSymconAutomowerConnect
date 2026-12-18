@@ -1,12 +1,17 @@
 # Versions-Historie
 
-- 3.16.1 @ 17.12.2026 08:26
+- 3.16.1 @ 18.12.2026 15:01
   - Fix: mit Darstellungen Warnung „unknown error-code“ und fehlender Klartext bei Fehlercodes des Mähers
   - Änderung: Mindestversion Symcon 8.0
+  - Änderung: Voreinstellung „Darstellungen statt Variablenprofilen“ jetzt über `Migrate()`: bestehende Instanzen behalten beim Update verlässlich die Variablenprofile, neue Instanzen erhalten Darstellungen
   - update submodule CommonStubs
     - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
     - Darstellungen: bei abgeschalteter Aktion Wertanzeige statt Aufzählung (AdjustAction)
     - Darstellungen: negative Werte in roter Schrift, Wertanzeige mit Abstufung der Einheit
+    - Darstellungen: Hilfsfunktion für eine Dauer mit Abstufung der Zeiteinheit
+    - Darstellungen: bei Einheit dBm keine rote Schrift für negative Werte
+    - Darstellungen: Hilfsfunktion für eine Datenrate mit Abstufung der Einheit
+    - bestehende Instanzen behalten beim Update die Variablenprofile (über `Migrate()`)
 
 - 3.16 @ 16.12.2026 09:38
   - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen; die Gesamtzeiten der Statistik werden dabei in Stunden angezeigt
