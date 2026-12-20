@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class AutomowerConnectSplitter extends IPSModule
+class AutomowerConnectSplitter extends IPSModuleStrict
 {
     use AutomowerConnect\StubsCommonLib;
     use AutomowerConnectLocalLib;
@@ -25,7 +25,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $semaphoreTM;
     }
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -38,7 +38,7 @@ class AutomowerConnectSplitter extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -65,25 +65,28 @@ class AutomowerConnectSplitter extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->SetBuffer('LastApiCall', 0);
+        $this->SetBuffer('LastApiCall', '0');
 
         $this->RegisterTimer('RenewTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "RenewToken", "");');
         $this->RegisterTimer('ParentCheck', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "ParentCheck", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
-
-        $this->RequireParent('{D68FD31F-0E90-7019-F16C-1949BD3079EF}');
     }
 
-    public function Destroy()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "require", "moduleIDs": ["{D68FD31F-0E90-7019-F16C-1949BD3079EF}"]}';
+    }
+
+    public function Destroy(): void
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
-            $this->CleanupOAuth();
+            $this->CommonCleanupOAuth();
         }
         parent::Destroy();
     }
 
-    public function GetConfigurationForParent()
+    public function GetConfigurationForParent(): string
     {
         $headers = [];
         $access_token = $this->GetAccessToken();
@@ -114,7 +117,7 @@ class AutomowerConnectSplitter extends IPSModule
     // bestimmten Umstäbnen wohl dazu, das der IO keine Verbindung zur Gegenseite hat, sich aber auch
     // nicht mehr von alleine neu startet.
     // Aktiv wird der IO wieder durch das GetConfigurationForParent() // IPS_SetConfiguration() gesetzt.
-    private function UpdateConfigurationForParent()
+    private function UpdateConfigurationForParent(): void
     {
         $cID = $this->GetConnectionID();
         if (IPS_InstanceExists($cID) == false) {
@@ -142,7 +145,7 @@ class AutomowerConnectSplitter extends IPSModule
         }
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -165,7 +168,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $r;
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -203,7 +206,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -292,7 +295,7 @@ class AutomowerConnectSplitter extends IPSModule
                 return;
             }
             if (IPS_GetKernelRunlevel() == KR_READY) {
-                $this->RegisterOAuth($this->oauthIdentifer);
+                $this->CommonRegisterOAuth($this->oauthIdentifer);
             }
             $refresh_token = $this->GetRefreshToken();
             if ($refresh_token == '') {
@@ -312,7 +315,7 @@ class AutomowerConnectSplitter extends IPSModule
         }
     }
 
-    private function SetRefreshTimer()
+    private function SetRefreshTimer(): void
     {
         $msec = 0;
 
@@ -343,7 +346,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $refresh_token;
     }
 
-    private function SetRefreshToken($refresh_token = '')
+    private function SetRefreshToken($refresh_token = ''): void
     {
         $jtoken = [
             'tstamp'        => time(),
@@ -386,13 +389,13 @@ class AutomowerConnectSplitter extends IPSModule
         return $access_token;
     }
 
-    private function RenewToken()
+    private function RenewToken(): void
     {
         $this->SendDebug(__FUNCTION__, '', 0);
         $this->GetApiAccessToken(true);
     }
 
-    private function SetAccessToken($access_token = '', $expiration = 0)
+    private function SetAccessToken($access_token = '', $expiration = 0): void
     {
         $jtoken = [
             'tstamp'       => time(),
@@ -411,7 +414,7 @@ class AutomowerConnectSplitter extends IPSModule
         }
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -421,7 +424,7 @@ class AutomowerConnectSplitter extends IPSModule
             if ($module_disable == false && in_array($this->GetStatus(), $invalid_states) == false) {
                 $connection_type = $this->ReadPropertyInteger('connection_type');
                 if ($connection_type == self::$CONNECTION_OAUTH) {
-                    $this->RegisterOAuth($this->oauthIdentifer);
+                    $this->CommonRegisterOAuth($this->oauthIdentifer);
                 } else {
                     if ($this->GetAccessToken() == '') {
                         $this->RenewToken();
@@ -467,7 +470,7 @@ class AutomowerConnectSplitter extends IPSModule
     // - Token abgelaufen bzw. läuft bald ab: sofort erneuern (setzt den IO mit dem neuen Token neu auf)
     // - Token noch gültig: dem IO zunächst 5 Minuten für den eigenen Reconnect lassen
     // - IO weiterhin im Fehler: Token erneuern und IO neu aufsetzen, dann mit wachsendem Abstand (bis 60 Minuten) wiederholen
-    private function ParentCheck()
+    private function ParentCheck(): void
     {
         $this->MaintainTimer('ParentCheck', 0);
 
@@ -717,7 +720,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -745,7 +748,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $url;
     }
 
-    protected function ProcessOAuthData()
+    protected function ProcessOAuthData(): void
     {
         $oldStatus = $this->GetStatus();
 
@@ -763,7 +766,7 @@ class AutomowerConnectSplitter extends IPSModule
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'got no token', 0);
             $this->OAuthFailed('got no token', $oldStatus);
-            return false;
+            return;
         }
 
         $access_token = $jdata['access_token'];
@@ -779,7 +782,7 @@ class AutomowerConnectSplitter extends IPSModule
     }
 
     // ein fehlerhafter OAuth-Rückruf darf eine bestehende Anmeldung nicht verwerfen
-    private function OAuthFailed(string $reason, int $oldStatus)
+    private function OAuthFailed(string $reason, int $oldStatus): void
     {
         if ($this->GetRefreshToken() == '') {
             $this->AddModuleActivity('login via IP-Symcon Connect failed (' . $reason . ')');
@@ -1064,33 +1067,40 @@ class AutomowerConnectSplitter extends IPSModule
     protected function SendData($data)
     {
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($data, true), 0);
-        $this->SendDataToChildren(json_encode(['DataID' => '{277691A0-EF84-1883-2094-45C56419748A}', 'Buffer' => $data]));
+        $this->CommonSendDataToChildren(['DataID' => '{277691A0-EF84-1883-2094-45C56419748A}', 'Buffer' => $data]);
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
         if (isset($jdata['Buffer']) == false) {
             $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
-            return;
+            return '';
         }
-        $this->SendDataToChildren(json_encode(['DataID' => '{D62B246F-6BE0-9D6C-C415-FD12560D70C9}', 'Buffer' => $jdata['Buffer']]));
+        $this->CommonSendDataToChildren(['DataID' => '{D62B246F-6BE0-9D6C-C415-FD12560D70C9}', 'Buffer' => $jdata['Buffer']]);
+
+        return '';
     }
 
-    public function ForwardData($data)
+    public function ForwardData(string $data): string
+    {
+        return $this->DataFlowEncodeResult($this->ProcessForwardData($data));
+    }
+
+    private function ProcessForwardData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
             return '';
@@ -1124,7 +1134,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $ret;
     }
 
-    private function ClearToken()
+    private function ClearToken(): void
     {
         $this->SetRefreshToken('');
         $this->SetAccessToken('');
@@ -1198,14 +1208,14 @@ class AutomowerConnectSplitter extends IPSModule
 
         $cdata = $this->do_HttpRequest($url, $header, $postdata);
 
-        $this->SetBuffer('LastApiCall', time());
+        $this->SetBuffer('LastApiCall', (string) time());
 
         IPS_SemaphoreLeave($this->SemaphoreID);
 
         return $cdata;
     }
 
-    private function do_HttpRequest($url, $header = '', $postdata = '')
+    private function do_HttpRequest($url, $header = '', $postdata = ''): bool|string
     {
         $curl_exec_timeout = $this->ReadPropertyInteger('curl_exec_timeout');
         $curl_exec_attempts = $this->ReadPropertyInteger('curl_exec_attempts');
@@ -1317,7 +1327,7 @@ class AutomowerConnectSplitter extends IPSModule
         return $data;
     }
 
-    private function TestAccount()
+    private function TestAccount(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);

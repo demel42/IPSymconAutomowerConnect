@@ -110,7 +110,7 @@ trait AutomowerConnectLocalLib
     public static $CONNECTION_OAUTH = 1;
     public static $CONNECTION_DEVELOPER = 2;
 
-    private function ModuleVarProfile(string $ident)
+    private function ModuleVarProfile(string $ident): false|array
     {
         switch ($ident) {
             case 'Automower.ActionStart':
@@ -481,7 +481,7 @@ trait AutomowerConnectLocalLib
         return $def;
     }
 
-    private function ModuleVarProfileNames()
+    private function ModuleVarProfileNames(): array
     {
         return [
             'Automower.ActionStart',
@@ -500,7 +500,7 @@ trait AutomowerConnectLocalLib
         ];
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    private function InstallVarProfiles(bool $reInstall = false): void
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);

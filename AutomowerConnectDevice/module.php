@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class AutomowerConnectDevice extends IPSModule
+class AutomowerConnectDevice extends IPSModuleStrict
 {
     use AutomowerConnect\StubsCommonLib;
     use AutomowerConnectLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class AutomowerConnectDevice extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -57,14 +57,17 @@ class AutomowerConnectDevice extends IPSModule
 
         $this->SetBuffer('LastLocations', '');
 
-        $this->ConnectParent('{AEEFAA3E-8802-086D-6620-E971C03CBEFC}');
-
         $this->RegisterTimer('UpdateStatus', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{AEEFAA3E-8802-086D-6620-E971C03CBEFC}"]}';
+    }
+
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -97,7 +100,7 @@ class AutomowerConnectDevice extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('2.4')) {
             @$varID = $this->GetIDForIdent('MowerAction');
@@ -145,7 +148,7 @@ class AutomowerConnectDevice extends IPSModule
         return '';
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -164,7 +167,7 @@ class AutomowerConnectDevice extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -411,7 +414,7 @@ class AutomowerConnectDevice extends IPSModule
         return $formActions;
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -423,7 +426,7 @@ class AutomowerConnectDevice extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
 
@@ -434,7 +437,7 @@ class AutomowerConnectDevice extends IPSModule
         }
     }
 
-    private function SetUpdateTimer(?int $min = null)
+    private function SetUpdateTimer(?int $min = null): void
     {
         if (is_null($min)) {
             $min = $this->ReadAttributeString('ManualUpdateInterval');
@@ -446,7 +449,7 @@ class AutomowerConnectDevice extends IPSModule
         $this->MaintainTimer('UpdateStatus', $msec);
     }
 
-    public function SetUpdateInterval(?int $min = null)
+    public function SetUpdateInterval(?int $min = null): void
     {
         if (is_null($min)) {
             $this->WriteAttributeString('ManualUpdateInterval', '');
@@ -456,7 +459,7 @@ class AutomowerConnectDevice extends IPSModule
         $this->SetUpdateTimer($min);
     }
 
-    private function UpdateStatus()
+    private function UpdateStatus(): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -483,7 +486,7 @@ class AutomowerConnectDevice extends IPSModule
             'id'       => $id,
         ];
         $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
-        $cdata = $this->SendDataToParent(json_encode($sdata));
+        $cdata = $this->CommonSendDataToParent($sdata);
         if ($cdata == '') {
             $this->SendDebug(__FUNCTION__, 'got no data', 0);
             $this->SetValue('Connected', false);
@@ -506,7 +509,7 @@ class AutomowerConnectDevice extends IPSModule
         return true;
     }
 
-    private function DecodeAttributes($attributes)
+    private function DecodeAttributes($attributes): void
     {
         $fnd = false;
         $connected = (bool) $this->GetArrayElem($attributes, 'metadata.connected', false, $fnd);
@@ -789,26 +792,26 @@ class AutomowerConnectDevice extends IPSModule
         $this->SetValue('LastStatus', time());
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
         $jbuffer = @json_decode((string) $this->GetArrayElem($jdata, 'Buffer', ''), true);
         if ($jbuffer == false) {
             $this->SendDebug(__FUNCTION__, 'invalid/empty buffer', 0);
-            return;
+            return '';
         }
 
         $connectionId = $this->GetArrayElem($jbuffer, 'connectionId', '');
         if ($connectionId != '') {
             $ready = (bool) $this->GetArrayElem($jbuffer, 'ready', false);
             $this->SendDebug(__FUNCTION__, 'connectionId=' . $connectionId . ', ready=' . $this->bool2str($ready), 0);
-            return;
+            return '';
         }
 
         $type = $this->GetArrayElem($jbuffer, 'type', '');
@@ -816,7 +819,7 @@ class AutomowerConnectDevice extends IPSModule
             $id = $this->GetArrayElem($jbuffer, 'id', '');
             if ($id == '' || $id != $this->ReadPropertyString('id')) {
                 $this->SendDebug(__FUNCTION__, 'id mismatch, buffer=' . print_r($jbuffer, true), 0);
-                return;
+                return '';
             }
 
             $attributes = (array) $this->GetArrayElem($jbuffer, 'attributes', []);
@@ -962,16 +965,16 @@ class AutomowerConnectDevice extends IPSModule
 
             if ($_attributes == false) {
                 $this->SendDebug(__FUNCTION__, 'unknown/unsupported event type=' . $type . ', attributes=' . print_r($attributes, true), 0);
-                return;
+                return '';
             }
 
             $this->SendDebug(__FUNCTION__, 'type=' . $type . ', attributes=' . print_r($_attributes, true), 0);
             $this->DecodeAttributes($_attributes);
-            return;
+            return '';
         }
 
         $this->SendDebug(__FUNCTION__, 'unsupported message ' . print_r($jbuffer, true), 0);
-        return;
+        return '';
     }
 
     private function LocalRequestAction($ident, $value)
@@ -988,7 +991,7 @@ class AutomowerConnectDevice extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -1213,7 +1216,7 @@ class AutomowerConnectDevice extends IPSModule
         return $this->MowerCmd('actions', $data);
     }
 
-    private function PauseMower()
+    private function PauseMower(): bool
     {
         $data = [
             'type' => 'Pause',
@@ -1222,7 +1225,7 @@ class AutomowerConnectDevice extends IPSModule
         return $this->MowerCmd('actions', $data);
     }
 
-    private function SetCuttingHeight(int $value)
+    private function SetCuttingHeight(int $value): bool
     {
         $data = [
             'type'        => 'settings',
@@ -1265,7 +1268,7 @@ class AutomowerConnectDevice extends IPSModule
         return $this->MowerCmd('settings', $data);
     }
 
-    private function MowerCmd($command, $data)
+    private function MowerCmd($command, $data): bool
     {
         if ($this->HasActiveParent() == false) {
             $this->SendDebug(__FUNCTION__, 'has no active parent/gateway', 0);
@@ -1289,7 +1292,7 @@ class AutomowerConnectDevice extends IPSModule
             'data'      => $data
         ];
         $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
-        $cdata = $this->SendDataToParent(json_encode($sdata));
+        $cdata = $this->CommonSendDataToParent($sdata);
         $this->SendDebug(__FUNCTION__, 'cdata=' . $cdata, 0);
         if ($cdata == '') {
             return false;
@@ -1313,7 +1316,7 @@ class AutomowerConnectDevice extends IPSModule
         return $data;
     }
 
-    private function calc_ts(string $ts_s)
+    private function calc_ts(string $ts_s): int|false
     {
         if ($ts_s == '') {
             $ts = 0;

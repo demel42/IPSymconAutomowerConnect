@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class AutomowerConnectConfig extends IPSModule
+class AutomowerConnectConfig extends IPSModuleStrict
 {
     use AutomowerConnect\StubsCommonLib;
     use AutomowerConnectLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class AutomowerConnectConfig extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -33,11 +33,14 @@ class AutomowerConnectConfig extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('DataCache', json_encode([]));
-
-        $this->ConnectParent('{AEEFAA3E-8802-086D-6620-E971C03CBEFC}');
     }
 
-    public function ApplyChanges()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{AEEFAA3E-8802-086D-6620-E971C03CBEFC}"]}';
+    }
+
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -67,7 +70,7 @@ class AutomowerConnectConfig extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
     }
 
-    private function getConfiguratorValues()
+    private function getConfiguratorValues(): array
     {
         $entries = [];
 
@@ -99,7 +102,7 @@ class AutomowerConnectConfig extends IPSModule
                 'Function' => 'MowerList'
             ];
             $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
-            $data = $this->SendDataToParent(json_encode($sdata));
+            $data = $this->CommonSendDataToParent($sdata);
             $mowers = @json_decode((string) $data, true);
             $this->SendDebug(__FUNCTION__, 'mowers=' . print_r($mowers, true), 0);
             if (is_array($mowers)) {
@@ -287,7 +290,7 @@ class AutomowerConnectConfig extends IPSModule
         return $formActions;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->CommonRequestAction($ident, $value)) {
             return;

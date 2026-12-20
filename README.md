@@ -1,6 +1,6 @@
 # IPSymconAutomowerConnect
 
-[![Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Symcon_Version-8.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Version](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -22,9 +22,11 @@
 
 ## 2. Voraussetzungen
 
- - Symcon ab Version 8.0
+ - Symcon ab Version 8.2
  - Husqvarna Automower mit Connect-Modul
  - aktives IP-Symcon Connect oder eigenen Anwendungs-Schlüssel
+
+Hinweis: Die Statusvariablen werden ausschließlich vom Modul beschrieben; ein `SetValue()` aus eigenen Skripten auf diese Variablen ist nicht möglich (ab Version 4.0).
 
 ## 3. Installation
 
