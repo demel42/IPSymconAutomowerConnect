@@ -545,7 +545,7 @@ class AutomowerConnectSplitter extends IPSModuleStrict
                     'value'   => self::$CONNECTION_UNDEFINED
                 ],
                 [
-                    'caption' => 'via IP-Symcon Connect',
+                    'caption' => 'via Symcon Connect',
                     'value'   => self::$CONNECTION_OAUTH
                 ],
                 [
@@ -571,7 +571,7 @@ class AutomowerConnectSplitter extends IPSModuleStrict
                         ],
                         [
                             'type'    => 'Label',
-                            'caption' => 'If the connection to IP-Symcon was successfull you get the message: "Husqvarna successfully connected!". Close the browser window.'
+                            'caption' => 'If the connection to Symcon was successfull you get the message: "Husqvarna successfully connected!". Close the browser window.'
                         ],
                         [
                             'type'    => 'Label',
@@ -595,22 +595,14 @@ class AutomowerConnectSplitter extends IPSModuleStrict
                             'type'    => 'Label',
                             'caption' => '\'Application secret\' or Username and Password must be specified'
                         ],
-                        [
-                            'name'    => 'api_secret',
-                            'type'    => 'PasswordTextBox',
-                            'width'   => '400px',
-                            'caption' => 'Application secret'
-                        ],
+                        $this->GetSecretFormItem('api_secret', 'Application secret', ['width' => '400px']),
                         [
                             'name'    => 'username',
                             'type'    => 'ValidationTextBox',
+                            'width'   => '400px',
                             'caption' => 'User-ID (email)'
                         ],
-                        [
-                            'name'    => 'password',
-                            'type'    => 'PasswordTextBox',
-                            'caption' => 'Password'
-                        ],
+                        $this->GetSecretFormItem('password', 'Password', ['width' => '400px']),
                     ],
                 ];
                 break;
@@ -692,7 +684,6 @@ class AutomowerConnectSplitter extends IPSModuleStrict
                     'caption' => 'Clear token',
                     'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
                 ],
-                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -774,7 +765,7 @@ class AutomowerConnectSplitter extends IPSModuleStrict
         $this->SetAccessToken($access_token, $expiration);
         $refresh_token = $jdata['refresh_token'];
         $this->SetRefreshToken($refresh_token);
-        $this->AddModuleActivity('login via IP-Symcon Connect');
+        $this->AddModuleActivity('login via Symcon Connect');
 
         if ($this->GetStatus() == self::$IS_NOLOGIN) {
             $this->MaintainStatus(IS_ACTIVE);
@@ -785,11 +776,11 @@ class AutomowerConnectSplitter extends IPSModuleStrict
     private function OAuthFailed(string $reason, int $oldStatus): void
     {
         if ($this->GetRefreshToken() == '') {
-            $this->AddModuleActivity('login via IP-Symcon Connect failed (' . $reason . ')');
+            $this->AddModuleActivity('login via Symcon Connect failed (' . $reason . ')');
             $this->SetAccessToken('');
             $this->MaintainStatus(self::$IS_NOLOGIN);
         } else {
-            $this->AddModuleActivity('login via IP-Symcon Connect failed (' . $reason . '), keep existing login');
+            $this->AddModuleActivity('login via Symcon Connect failed (' . $reason . '), keep existing login');
             $this->MaintainStatus($oldStatus);
         }
     }

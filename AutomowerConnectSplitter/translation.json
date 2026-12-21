@@ -18,7 +18,7 @@
 
 			"Connection type": "Verbindungstyp",
 			"Please select a connection type": "Bitte einen Verbindungstyp auswählen",
-			"via IP-Symcon Connect": "über IP-Symcon Connect",
+			"via Symcon Connect": "über Symcon Connect",
 			"with Husqvarna Application Key": "mit Husqvarna-Anwendungs-Schlüssel",
 
 			"Husqvarna Account-Details": "Husqvarna Konto-Details",
@@ -32,8 +32,8 @@
 				"\"Anmelden bei Husqvarna\" in dem Aktionsbereich dieses Konfigurationsformulares drücken.",
 			"At the webpage from Husqvarna log in with your Husqvarna username and password.":
 				"Auf der Webseite von Husqvarna mit dem Husqvarna Benutzernamen und Passwort anmelden.",
-			"If the connection to IP-Symcon was successfull you get the message: \"Husqvarna successfully connected!\". Close the browser window.":
-				"Wenn die Verbindung zu IP-Symcon erfolgreich war erscheint die Meldung: \"Husqvarna successfully connected!\". Das Browserfenster kann nun geschlossen werden.",
+			"If the connection to Symcon was successfull you get the message: \"Husqvarna successfully connected!\". Close the browser window.":
+				"Wenn die Verbindung zu Symcon erfolgreich war erscheint die Meldung: \"Husqvarna successfully connected!\". Das Browserfenster kann nun geschlossen werden.",
 			"Return to this configuration form.":
 				"Danach zu diesem Konfigurationsformular zurückkehren und fortfahren.",
 

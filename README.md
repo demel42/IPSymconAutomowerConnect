@@ -24,7 +24,7 @@
 
  - Symcon ab Version 8.2
  - Husqvarna Automower mit Connect-Modul
- - aktives IP-Symcon Connect oder eigenen Anwendungs-Schlüssel
+ - aktives Symcon Connect oder eigenen Anwendungs-Schlüssel
 
 Hinweis: Die Statusvariablen werden ausschließlich vom Modul beschrieben; ein `SetValue()` aus eigenen Skripten auf diese Variablen ist nicht möglich (ab Version 4.0).
 
@@ -41,7 +41,7 @@ In IP-Symcon nun unterhalb von _Splitter Instanzen_ die Funktion _Instanz hinzuf
 
 Nun muss man im Splitter-Modul den Verbindungstyp auswählen
 
-#### über IP-Symcon Connect
+#### über Symcon Connect
 _Anmelden bei Husqvarna_ auswählen und auf der Husqvarna Login-Seite Benutzernamen und Passwort eingeben.
 
 #### mit Husqvarna Anwendungs-Schlüssel
@@ -114,12 +114,12 @@ Einstellen der Scheinwerfer. _Value_ bedeutet
 | :----------------------------- | :-----  | :----------- | :----------- |
 | Instanz ist deaktiviert        | boolean | false        | Instanz temporär deaktivieren |
 |                                |         |              | |
-| Verbindungstyp                 | integer |              | IP-Symcon-Connect oder Anwendungsschlüssel |
+| Verbindungstyp                 | integer |              | Symcon Connect oder Anwendungsschlüssel |
 |                                |         |              | |
 | Application key                | string  |              | aus dem Husqvarna-Konto |
-| Application secret             | string  |              | aus dem Husqvarna-Konto |
+| Application secret             | string  |              | aus dem Husqvarna-Konto; verdeckt, mit _einblenden_ lesbar |
 | Benutzerkennung                | string  |              | Mail-Adresse |
-| Passwort                       | string  |              | |
+| Passwort                       | string  |              | verdeckt, mit _einblenden_ lesbar |
 |                                |         |              | |
 |                                |         |              | Behandlung von Kommunikationsfehlern _[1]_ |
 | Timeout eines Abrufs           | integer | 15           | - Timeout eines HTTP-Aufrufs in Sekunden |
@@ -133,15 +133,15 @@ Achtung: die maximale Wartezeit in Sekunden berechnet sich wie folgt: ((*Timeout
 Ein Hinweis: diese Angabe betreffen nur die Kommunikation durch das Splitter-Modul. Der als IO verwendete WebSocket-Client ist Bestandteil von Symcon und kann nicht geändert werden. 
 Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz zu "reparieren": geht der WebSocket-Client auf Fehler, wird ein abgelaufener (bzw. bald ablaufender) Token sofort erneuert; ist der Token noch gültig, bekommt der IO zunächst 5 Minuten Zeit, sich selbst neu zu verbinden, danach wird er mit neuem Token neu aufgesetzt (bei weiterem Fehler mit wachsendem Abstand bis zu 60 Minuten).
 
-_[2]_: Panel _Protokollierung und Debug_: hier stehen auch die Schaltflächen zum Anzeigen bzw. Löschen der API-Aufruf-Statistik (sofern aktiviert) sowie zum befristeten unmaskierten Anzeigen von Zugangsdaten/Token im Debug (Fehlersuche).
+_[2]_: Panel _Protokollierung und Debug_: hier stehen auch die Schaltflächen zum Anzeigen bzw. Löschen der API-Aufruf-Statistik (sofern aktiviert) sowie zum befristeten unmaskierten Anzeigen von Zugangsdaten/Token im Debug (Fehlersuche); außerdem die Schaltflächen „Modul-Informationen“ und „Ressourcenverbrauch“.
 
 ### Aktionen
 
 | Bezeichnung              | Beschreibung |
 | :----------------------- | :----------- |
-| Anmelden bei Husqvarna   | nur bei Verbindung über IP-Symcon Connect: Anmeldung bei Husqvarna |
+| Anmelden bei Husqvarna   | nur bei Verbindung über Symcon Connect: Anmeldung bei Husqvarna |
 | Zugriff testen           | Testet die Zugangsdaten und gibt ggfs. die Mäher des Kontos aus |
-| Experten-Bereich         | Token löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich         | Token löschen |
 | Modul-Aktivitäten        | die letzten Ereignisse (Token-Erneuerung, Status des WebSocket-IO, Reaktion darauf) |
 
 ## AutomowerConnectDevice
@@ -181,7 +181,7 @@ Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden 
 | Bezeichnung              | Beschreibung |
 | :----------------------- | :----------- |
 | Aktualisiere Status      | Status des Rasenmähers abrufen |
-| Experten-Bereich         | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich         | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
 
 ### Statusvariablen
 

@@ -1,5 +1,15 @@
 # Versions-Historie
 
+- 4.1 @ 21.12.2026 10:49
+  - Änderung: Konfigurationsformular
+    - Application secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar
+    - Felder für Zugangsdaten einheitlich breit
+    - „Modul-Informationen“ und „Ressourcenverbrauch“ jetzt im Panel „Protokollierung und Debug“ (Gerät, Splitter)
+  - Änderung: „IP-Symcon Connect“ heißt jetzt „Symcon Connect“
+  - update submodule CommonStubs
+    - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
+    - Formular: Modul-Informationen und Ressourcenverbrauch im Panel „Protokollierung und Debug“
+
 - 4.0 @ 20.12.2026 13:33
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich
