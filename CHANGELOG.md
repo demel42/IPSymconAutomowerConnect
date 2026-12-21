@@ -1,6 +1,6 @@
 # Versions-Historie
 
-- 4.1 @ 21.12.2026 10:49
+- 4.1 @ 21.12.2026 11:02
   - Änderung: Konfigurationsformular
     - Application secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar
     - Felder für Zugangsdaten einheitlich breit
@@ -9,6 +9,7 @@
   - update submodule CommonStubs
     - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
     - Formular: Modul-Informationen und Ressourcenverbrauch im Panel „Protokollierung und Debug“
+    - Formular: Beschriftung „Geheimnisse wieder ausblenden“
 
 - 4.0 @ 20.12.2026 13:33
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
