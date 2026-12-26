@@ -1,7 +1,7 @@
 {
 	"translations": {
 		"de": {
-			"__variableprofile__": "Automower.State",
+			"__variableprofile: Automower.State__": "",
 			"unknown": "unbekannt",
 			"not applicable": "unzutreffend",
 			"paused": "pausiert",
@@ -15,7 +15,7 @@
 			"fatal error": "Fehler",
 			"error at power up": "Fehler beim Start",
 
-			"__variableprofile__": "Automower.ActionStart",
+			"__variableprofile: Automower.ActionStart__": "",
 			"next schedule": "nächster Zeitplan",
 			"3 hours": "3 Stunden",
 			"6 hours": "6 Stunden",
@@ -28,14 +28,14 @@
 			"6 days": "6 Tage",
 			"7 days": "7 Tage",
 
-			"__variableprofile__": "Automower.ActionPark",
+			"__variableprofile: Automower.ActionPark__": "",
 			"until further notice": "bis auf weiteres",
 			"until next schedule": "mit Zeitplan starten",
 
-			"__variableprofile__": "Automower.ActionPause",
+			"__variableprofile: Automower.ActionPause__": "",
 			"Pause": "Pause",
 
-			"__variableprofile__": "Automower.Activity",
+			"__variableprofile: Automower.Activity__": "",
 			"unknown": "unbekannt",
 			"manual intervention required": "Eingriff erforderlich",
 			"error": "Fehler",
@@ -48,14 +48,14 @@
 			"cutting": "mäht",
 			"stopped": "gestoppt",
 
-			"__variableprofile__": "Automower.HeadlightMode",
+			"__variableprofile: Automower.HeadlightMode__": "",
 			"Headlight mode": "Scheinwerfer",
 			"Always on": "Immer an",
 			"Always off": "Immer aus",
 			"Evening only": "Nur abends",
 			"Evening and night": "Abends und nachts",
 
-			"__variableprofile__": "Automower.Error",
+			"__variableprofile: Automower.Error__": "",
 			"Unexpected error": "Unerwarteter Fehler",
 			"Outside working area": "Außerhalb des Arbeitsbereichs",
 			"No loop signal": "Kein Schleifensignal",
@@ -174,14 +174,14 @@
 			"Too high internal current": "Zu hoher interner Strom",
 			"High charging power loss": "Hohe Ladeverlustleistung",
 			"High internal power loss": "Hoher interner Leistungsverlust",
-			"Charging system problem": "Problem mit dem Aufladesystem",
+			"Charging system problem": "Problem mit dem Ladesystem",
 			"Zone generator problem": "Problem mit dem Zonengenerator",
 			"Internal voltage error": "Interner Spannungsfehler",
 			"High internal temerature": "Hohe interne Temperatur",
 			"CAN error": "CAN-Fehler",
 			"Destination not reachable": "Ziel nicht erreichbar",
 
-			"__variableprofile__": "Automower.Connection",
+			"__variableprofile: Automower.Connection__": "",
 			"Connected": "Verbunden",
 			"Disconnected": "Getrennt",
 

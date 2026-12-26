@@ -1,5 +1,16 @@
 # Versions-Historie
 
+- 4.1.1 @ 26.12.2026 16:01
+  - Änderung: Splitter (Anwendungs-Schlüssel): Hinweis, dass Benutzerkennung und Passwort nur ohne Application secret nötig sind
+  - Änderung: Konfigurator: Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_ im neuen Panel „Protokollierung und Debug“ statt im Experten-Bereich; Liste 5 bis 20 Zeilen hoch
+  - Fix: Abbruch im Splitter („Return value must be of type string“), wenn eine Abfrage der Cloud scheiterte
+  - Fix: Übersetzung „Problem mit dem Ladesystem“ doppelt mit verschiedenen Werten
+  - interne Änderungen
+    - `curl_close()` entfernt (ohne Wirkung seit PHP 8.0)
+    - Übersetzungsdateien: eindeutige Gliederungs-Marker (gültiges JSON)
+  - update submodule CommonStubs
+    - Zuordnung des WebHooks prüfbar, Listen im Formular (Referenzen, Ressourcenverbrauch) 5 bis 20 Zeilen hoch
+
 - 4.1 @ 21.12.2026 11:02
   - Änderung: Konfigurationsformular
     - Application secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar

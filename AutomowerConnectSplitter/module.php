@@ -591,11 +591,11 @@ class AutomowerConnectSplitter extends IPSModuleStrict
                             'width'   => '400px',
                             'caption' => 'Application key'
                         ],
+                        $this->GetSecretFormItem('api_secret', 'Application secret', ['width' => '400px']),
                         [
                             'type'    => 'Label',
-                            'caption' => '\'Application secret\' or Username and Password must be specified'
+                            'caption' => 'Username and password are only needed if no application secret is specified'
                         ],
-                        $this->GetSecretFormItem('api_secret', 'Application secret', ['width' => '400px']),
                         [
                             'name'    => 'username',
                             'type'    => 'ValidationTextBox',
@@ -829,9 +829,6 @@ class AutomowerConnectSplitter extends IPSModuleStrict
         } while ($cerrno && $attempt++ <= $curl_exec_attempts);
 
         $curl_info = curl_getinfo($ch);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $httpcode = $curl_info['http_code'];
 
@@ -951,9 +948,6 @@ class AutomowerConnectSplitter extends IPSModuleStrict
         } while ($cerrno && $attempt++ <= $curl_exec_attempts);
 
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);
@@ -1122,7 +1116,7 @@ class AutomowerConnectSplitter extends IPSModuleStrict
         }
 
         $this->SendDebug(__FUNCTION__, 'ret=' . print_r($ret, true), 0);
-        return $ret;
+        return is_string($ret) ? $ret : '';
     }
 
     private function ClearToken(): void
@@ -1244,9 +1238,6 @@ class AutomowerConnectSplitter extends IPSModuleStrict
         } while ($cerrno && $attempt++ <= $curl_exec_attempts);
 
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);

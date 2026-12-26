@@ -118,8 +118,8 @@ Einstellen der Scheinwerfer. _Value_ bedeutet
 |                                |         |              | |
 | Application key                | string  |              | aus dem Husqvarna-Konto |
 | Application secret             | string  |              | aus dem Husqvarna-Konto; verdeckt, mit _einblenden_ lesbar |
-| Benutzerkennung                | string  |              | Mail-Adresse |
-| Passwort                       | string  |              | verdeckt, mit _einblenden_ lesbar |
+| Benutzerkennung                | string  |              | Mail-Adresse; nur nötig, wenn kein Application secret angegeben ist |
+| Passwort                       | string  |              | verdeckt, mit _einblenden_ lesbar; nur nötig, wenn kein Application secret angegeben ist |
 |                                |         |              | |
 |                                |         |              | Behandlung von Kommunikationsfehlern _[1]_ |
 | Timeout eines Abrufs           | integer | 15           | - Timeout eines HTTP-Aufrufs in Sekunden |

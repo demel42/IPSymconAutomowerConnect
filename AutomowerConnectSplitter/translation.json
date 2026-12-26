@@ -3,14 +3,14 @@
 		"de": {
 			"Husqvarna AutomowerConnect Splitter": "Husqvarna AutomowerConnect Splitter",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Username must be specified": "Benutzerkennung muss angegeben sein",
 			"Password must be specified": "Passwort muss angegeben sein",
 			"'Application key' must be specified": "'Application key' muss angegeben sein",
 			"'Application secret' or Username and Password must be specified":
 				"'Application secret' oder Benutzerkennung und Passwort müssen angegeben werden",
 
-			"__function__": "CheckUpdate",
+			"__function: CheckUpdate__": "",
 			"Set ident of media objects": "Ident der Media-Objekte setzen",
 
 			"__elements__": "",
@@ -24,6 +24,7 @@
 			"Husqvarna Account-Details": "Husqvarna Konto-Details",
 			"Application key": "Application key",
 			"Application secret": "Application secret",
+			"Username and password are only needed if no application secret is specified": "Benutzerkennung und Passwort werden nur benötigt, wenn kein Application secret angegeben ist",
 			"User-ID (email)": "Benutzerkennung (Mail-Adresse)",
 			"Password": "Passwort",
 
@@ -51,7 +52,7 @@
 			"Test access": "Zugriff testen",
 			"Clear token": "Token löschen",
 
-			"__function__": "TestAccount",
+			"__function: TestAccount__": "",
 			"Invalid registration with Husqvarna": "Ungültige Registrierung bei Husqvarna",
 			"Invalid account-data": "ungültige Zugangsdaten",
 			"Valid account-data": "gültige Zugangsdaten",

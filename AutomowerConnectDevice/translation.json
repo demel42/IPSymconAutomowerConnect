@@ -3,7 +3,7 @@
 		"de": {
 			"Husqvarna AutomowerConnect Mower": "Husqvarna AutomowerConnect Mäher",
 
-			"__function__": "CheckModuleUpdate",
+			"__function: CheckModuleUpdate__": "",
 			"Delete variable 'MowerAction'": "Variable 'MowerAction' löschen",
 			"Delete variable-profile 'Automower.Action'": "Variablenprofil 'Automower.Action' löschen",
 			"Spelling error in variableprofile 'Automower.Error'": "Rechtschreibfehler im Variablenprofil 'Automower.Error'",
@@ -16,7 +16,7 @@
 				"Bitte prüfen und korrigieren Sie eine mögliche Verwendung der alten Variable.",
 			"Variableprofile 'Automower.CuttingHeight' will be corrected": "Variablenprofil 'Automower.CuttingHeight' wird korrigiert",
 
-			"__function__": "CheckModuleConfiguration",
+			"__function: CheckModuleConfiguration__": "",
 			"Field \"Serial\" is empty": "Feld \"Serial\" ist leer",
 			"Field \"Device-ID\" is empty": "Das Feld \"Geräte-ID\" ist leer",
 
@@ -76,7 +76,7 @@
 			"Number of collisions": "Anzahl der Kollisionen",
 			"Cutting blade usage time": "Nutzungszeit des Schneidmessers",
 
-			"__variable__": "MowerStatus",
+			"__variable: MowerStatus__": "",
 			"not applicable": "unzutreffend",
 			"paused": "pausiert",
 			"in operation": "in Betrieb",
@@ -89,7 +89,7 @@
 			"error at power up": "Fehler beim Start",
 			"unknown": "unbekannt",
 
-			"__variable__": "RestrictedReason",
+			"__variable: RestrictedReason__": "",
 			"none": "kein",
 			"week schedule": "Wochenplan",
 			"park overwrite": "manuelles Parken",
@@ -104,7 +104,7 @@
 			"searching for satellites": "Suche nach Satelliten",
 			"unknown": "unbekannt",
 
-			"__variable__": "OperationMode",
+			"__variable: OperationMode__": "",
 			"remain in base": "in Basis bleiben",
 			"automatic": "Automatikbetrieb",
 			"main area": "Hauptbereich",
